@@ -15,23 +15,11 @@
 #include "SIDTypes.h"
 #include "SubComponent.h"
 #include "AudioPort.h"
-#include "resid/sid.h"
+#include "sid.hpp"      // Changed for Afterglow (MPL 2): its own sound chip instead of reSID
 
 namespace vc64 {
 
-/* This class is a wrapper around the third-party reSID library.
- *
- *   List of modifications applied to reSID:
- *
- *     - Changed visibility of some objects from protected to public
- *
- *   Good candidate for testing sound emulation:
- *
- *     - INTERNAT.P00
- *     - DEFEND1.PRG  ("Das Boot" intro music)
- *     - To Norah (Elysium)
- *     - Vortex (LMan)
- */
+/* A wrapper around the sound chip. It keeps the name ReSID, so that nothing else has to change. */
 
 class ReSID final : public SubComponent {
 
@@ -48,15 +36,15 @@ class ReSID final : public SubComponent {
 
     };
     
-    // Entry point to the reSID backend
-    reSID::SID *sid;
+    // The sound chip
+    afterglow::Sid *sid;
     
     // Result of the latest inspection
 
 private:
     
-    // ReSID state
-    reSID::SID::State st = { };
+    // What the chip remembers, as plain bytes
+    u8 st[sizeof(afterglow::Sid::State)] = { };
 
     // The emulated chip model
     SIDRevision model = SIDRevision(0);
@@ -69,6 +57,9 @@ private:
 
     // Sampling method
     SamplingMethod samplingMethod = SamplingMethod(0);
+
+    // Tells the chip all of the settings below
+    void apply();
 
     // Switches filter emulation on or off
     bool emulateFilter = true;
@@ -85,7 +76,7 @@ public:
 
     ReSID& operator= (const ReSID& other) {
 
-        CLONE(st)
+        sid->state(other.sid->state());
         CLONE(model)
         CLONE(clockFrequency)
         CLONE(samplingMethod)
@@ -108,26 +99,7 @@ public:
 
         worker
 
-        << st.sid_register
-        << st.bus_value
-        << st.bus_value_ttl
-        << st.write_pipeline
-        << st.write_address
-        << st.voice_mask
-        << st.accumulator
-        << st.shift_register
-        << st.shift_register_reset
-        << st.shift_pipeline
-        << st.pulse_output
-        << st.floating_output_ttl
-        << st.rate_counter
-        << st.rate_counter_period
-        << st.exponential_counter
-        << st.exponential_counter_period
-        << st.envelope_counter
-        << st.envelope_state
-        << st.hold_zero
-        << st.envelope_pipeline
+        << st
 
         << model
         << clockFrequency

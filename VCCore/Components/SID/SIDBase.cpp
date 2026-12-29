@@ -44,8 +44,8 @@ SID::cacheInfo() const
 
     {   SYNCHRONIZED
 
-        reSID::SID::State state = resid.sid->read_state();
-        u8 *reg = (u8 *)state.sid_register;
+        auto state = resid.sid->state();       // Changed for Afterglow (MPL 2)
+        u8 *reg = state.reg;
 
         result.volume = reg[0x18] & 0xF;
         result.filterModeBits = reg[0x18] & 0xF0;

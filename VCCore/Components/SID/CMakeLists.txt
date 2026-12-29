@@ -10,4 +10,3 @@ SIDBridge.cpp
 
 )
 
-add_subdirectory(resid)
